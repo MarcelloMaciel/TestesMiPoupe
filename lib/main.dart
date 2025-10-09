@@ -17,6 +17,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 // --- Paleta de Cores ---
 const Color lightGray = Color(0xFFEBE8E9);
@@ -27,7 +28,10 @@ const Color almostBlack = Color(0xFF030302);
 
 // Ponto de entrada principal para a aplicação Flutter.
 void main() {
-  runApp(const MiPoupeApp());
+  // Inicializa a formatação de data para o local pt_BR
+  initializeDateFormatting('pt_BR', null).then((_) {
+    runApp(const MiPoupeApp());
+  });
 }
 
 // O widget raiz da aplicação.
@@ -56,7 +60,7 @@ class MiPoupeApp extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12.0),
-            borderSide: const BorderSide(color: primaryGreen, width: 2.0),
+            borderSide: const BorderSide(color: secondaryBlue, width: 2.0),
           ),
         ),
         // Estilo para botões elevados.
@@ -181,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Logo
-                Image.asset('assets/Gemini_Generated_Image_m5n1uvm5n1uvm5n1.jpg', height: 120),
+                Image.asset('assets/Logo_MiPoupe2.png', height: 120),
                 const SizedBox(height: 24),
                 const Text('Bem-vindo ao MiPoupe', textAlign: TextAlign.center, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: almostBlack)),
                 const SizedBox(height: 8),
@@ -222,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-// --- Tela Inicial (Home Screen) ---
+// --- Estrutura Principal com Navegação ---
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -235,6 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<Map<String, dynamic>> _transactions = [];
 
   void _onItemTapped(int index) {
+    if (index > 1) return; 
     setState(() {
       _selectedIndex = index;
     });
@@ -271,6 +276,44 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       _transactions.sort((a, b) => (b['timestamp'] as DateTime).compareTo(a['timestamp'] as DateTime));
     });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> pages = [
+      HomePage(transactions: _transactions, onAddTransaction: _showAddTransactionSheet),
+      ReportsScreen(transactions: _transactions),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('MiPoupe', style: TextStyle(fontWeight: FontWeight.bold, color: almostBlack)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: almostBlack),
+        actions: [
+          IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded)),
+          IconButton(onPressed: _signOut, icon: const Icon(Icons.logout)),
+        ],
+      ),
+      body: pages[_selectedIndex],
+      floatingActionButton: FloatingActionButton(onPressed: _showAddTransactionSheet, child: const Icon(Icons.add, color: Colors.white,), backgroundColor: secondaryBlue),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: BottomAppBar(
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 8.0,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            IconButton(icon: Icon(Icons.home, color: _selectedIndex == 0 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(0)),
+            IconButton(icon: Icon(Icons.bar_chart, color: _selectedIndex == 1 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(1)),
+            const SizedBox(width: 40),
+            IconButton(icon: Icon(Icons.account_balance_wallet_outlined, color: _selectedIndex == 2 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(2)),
+            IconButton(icon: Icon(Icons.settings_outlined, color: _selectedIndex == 3 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(3)),
+          ],
+        ),
+      ),
+    );
   }
 
   void _showAddTransactionSheet({String initialType = 'expense'}) {
@@ -332,11 +375,27 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
   }
+}
 
-  Widget _buildHomePage() {
-    double totalBalance = _transactions.fold(0.0, (sum, item) => sum + (item['amount'] as num));
+// --- Tela Principal (Conteúdo da Home) ---
+class HomePage extends StatefulWidget {
+  final List<Map<String, dynamic>> transactions;
+  final Function({String initialType}) onAddTransaction;
+
+  const HomePage({super.key, required this.transactions, required this.onAddTransaction});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  bool _isBalanceVisible = true;
+
+  @override
+  Widget build(BuildContext context) {
+    double totalBalance = widget.transactions.fold(0.0, (sum, item) => sum + (item['amount'] as num));
     
-    return _transactions.isEmpty
+    return widget.transactions.isEmpty
         ? _buildEmptyState(totalBalance)
         : ListView(
             padding: const EdgeInsets.fromLTRB(16,0,16,16),
@@ -347,48 +406,9 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 24),
               const Text('Transações Recentes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: almostBlack)),
               const SizedBox(height: 16),
-              _buildTransactionsList(_transactions),
+              _buildTransactionsList(widget.transactions),
             ],
           );
-  }
-
-
-  @override
-  Widget build(BuildContext context) {
-    final List<Widget> pages = [
-      _buildHomePage(),
-      ReportsScreen(transactions: _transactions),
-    ];
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('MiPoupe', style: TextStyle(fontWeight: FontWeight.bold, color: almostBlack)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: almostBlack),
-        actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded)),
-          IconButton(onPressed: _signOut, icon: const Icon(Icons.logout)),
-        ],
-      ),
-      body: pages[_selectedIndex],
-      floatingActionButton: FloatingActionButton(onPressed: _showAddTransactionSheet, child: const Icon(Icons.add), backgroundColor: secondaryBlue),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8.0,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            IconButton(icon: Icon(Icons.home, color: _selectedIndex == 0 ? primaryGreen : Colors.grey[600]), onPressed: () => _onItemTapped(0)),
-            IconButton(icon: Icon(Icons.bar_chart, color: _selectedIndex == 1 ? primaryGreen : Colors.grey[600]), onPressed: () => _onItemTapped(1)),
-            const SizedBox(width: 40),
-            IconButton(icon: Icon(Icons.account_balance_wallet_outlined, color: _selectedIndex == 2 ? primaryGreen : Colors.grey[600]), onPressed: () => _onItemTapped(2)),
-            IconButton(icon: Icon(Icons.settings_outlined, color: _selectedIndex == 3 ? primaryGreen : Colors.grey[600]), onPressed: () => _onItemTapped(3)),
-          ],
-        ),
-      ),
-    );
   }
 
   Widget _buildEmptyState(double balance) {
@@ -459,11 +479,11 @@ class _HomeScreenState extends State<HomeScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         Expanded(
-          child: ElevatedButton.icon(onPressed: () => _showAddTransactionSheet(initialType: 'income'), icon: const Icon(Icons.arrow_downward), label: const Text('Receita'), style: ElevatedButton.styleFrom(backgroundColor: primaryGreen.withOpacity(0.1), foregroundColor: primaryGreen, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 12))),
+          child: ElevatedButton.icon(onPressed: () => widget.onAddTransaction(initialType: 'income'), icon: const Icon(Icons.arrow_downward), label: const Text('Receita'), style: ElevatedButton.styleFrom(backgroundColor: primaryGreen.withOpacity(0.1), foregroundColor: primaryGreen, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 12))),
         ),
         const SizedBox(width: 16),
         Expanded(
-          child: ElevatedButton.icon(onPressed: () => _showAddTransactionSheet(initialType: 'expense'), icon: const Icon(Icons.arrow_upward), label: const Text('Despesa'), style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent.withOpacity(0.1), foregroundColor: Colors.redAccent, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 12))),
+          child: ElevatedButton.icon(onPressed: () => widget.onAddTransaction(initialType: 'expense'), icon: const Icon(Icons.arrow_upward), label: const Text('Despesa'), style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent.withOpacity(0.1), foregroundColor: Colors.redAccent, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 12))),
         ),
       ],
     );
@@ -502,58 +522,113 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-
 // --- Tela de Relatórios ---
-class ReportsScreen extends StatelessWidget {
+class ReportsScreen extends StatefulWidget {
   final List<Map<String, dynamic>> transactions;
-
   const ReportsScreen({super.key, required this.transactions});
+
+  @override
+  State<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends State<ReportsScreen> {
+  late int _selectedMonth;
+  late int _selectedYear;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _selectedMonth = now.month;
+    _selectedYear = now.year;
+  }
   
   String _getMonthName(int month) {
-    const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-    return monthNames[month - 1];
+    // Usando DateFormat para obter o nome do mês formatado corretamente para pt_BR
+    return DateFormat.MMMM('pt_BR').format(DateTime(0, month));
   }
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final monthlyTransactions = transactions.where((t) => (t['timestamp'] as DateTime).month == now.month && (t['timestamp'] as DateTime).year == now.year).toList();
+    final monthlyTransactions = widget.transactions.where((t) => (t['timestamp'] as DateTime).month == _selectedMonth && (t['timestamp'] as DateTime).year == _selectedYear).toList();
     
     final double totalIncome = monthlyTransactions.where((t) => t['type'] == 'income').fold(0.0, (sum, item) => sum + (item['amount'] as num));
     final double totalExpenses = monthlyTransactions.where((t) => t['type'] == 'expense').fold(0.0, (sum, item) => sum + (item['amount'] as num));
     final double netBalance = totalIncome + totalExpenses; // Expenses are already negative
 
-    return Scaffold(
-      backgroundColor: lightGray,
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          Text(
-            'Resumo de ${_getMonthName(now.month)}',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: almostBlack),
+    return ListView(
+      padding: const EdgeInsets.all(16.0),
+      children: [
+        _buildMonthSelector(),
+        const SizedBox(height: 24),
+        if (monthlyTransactions.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40.0),
+              child: Text(
+                'Nenhuma transação para este mês.',
+                style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+              ),
+            ),
+          )
+        else
+          Column(
+            children: [
+              _buildSummaryCard(
+                title: 'Total de Receitas',
+                amount: totalIncome,
+                color: primaryGreen,
+                icon: Icons.arrow_downward,
+              ),
+              const SizedBox(height: 16),
+              _buildSummaryCard(
+                title: 'Total de Despesas',
+                amount: totalExpenses.abs(),
+                color: Colors.redAccent,
+                icon: Icons.arrow_upward,
+              ),
+              const SizedBox(height: 16),
+              _buildSummaryCard(
+                title: 'Saldo do Mês',
+                amount: netBalance,
+                color: netBalance >= 0 ? secondaryBlue : Colors.redAccent,
+                icon: Icons.account_balance_wallet_outlined,
+              ),
+            ],
           ),
-          const SizedBox(height: 24),
-          _buildSummaryCard(
-            title: 'Total de Receitas',
-            amount: totalIncome,
-            color: primaryGreen,
-            icon: Icons.arrow_downward,
-          ),
-          const SizedBox(height: 16),
-           _buildSummaryCard(
-            title: 'Total de Despesas',
-            amount: totalExpenses.abs(),
-            color: Colors.redAccent,
-            icon: Icons.arrow_upward,
-          ),
-          const SizedBox(height: 16),
-           _buildSummaryCard(
-            title: 'Saldo do Mês',
-            amount: netBalance,
-            color: netBalance >= 0 ? secondaryBlue : Colors.redAccent,
-            icon: Icons.account_balance_wallet_outlined,
-          ),
-        ],
+      ],
+    );
+  }
+
+  Widget _buildMonthSelector() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: _selectedMonth,
+          isExpanded: true,
+          icon: const Icon(Icons.calendar_today_outlined, color: secondaryBlue),
+          items: List.generate(12, (index) {
+            return DropdownMenuItem<int>(
+              value: index + 1,
+              child: Text(
+                _getMonthName(index + 1),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: almostBlack),
+              ),
+            );
+          }),
+          onChanged: (value) {
+            if (value != null) {
+              setState(() {
+                _selectedMonth = value;
+              });
+            }
+          },
+        ),
       ),
     );
   }
