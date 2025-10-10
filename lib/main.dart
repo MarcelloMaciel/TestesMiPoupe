@@ -34,56 +34,130 @@ void main() {
   });
 }
 
-// O widget raiz da aplicação.
-class MiPoupeApp extends StatelessWidget {
+// O widget raiz da aplicação, agora gerencia o estado do tema (light/dark).
+class MiPoupeApp extends StatefulWidget {
   const MiPoupeApp({super.key});
+
+  @override
+  State<MiPoupeApp> createState() => _MiPoupeAppState();
+}
+
+class _MiPoupeAppState extends State<MiPoupeApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  // Função para alternar o tema, chamada pela SettingsScreen.
+  void _toggleTheme(ThemeMode themeMode) {
+    setState(() {
+      _themeMode = themeMode;
+    });
+  }
+
+  // --- TEMAS (Light e Dark) ---
+
+  // Tema Claro (Padrão)
+  static final ThemeData lightTheme = ThemeData(
+    primaryColor: primaryGreen,
+    scaffoldBackgroundColor: lightGray,
+    brightness: Brightness.light,
+    fontFamily: 'Roboto',
+    // Configurações de cores para o tema claro
+    cardColor: Colors.white,
+    textTheme: const TextTheme(
+      bodyLarge: TextStyle(color: almostBlack),
+      bodyMedium: TextStyle(color: almostBlack),
+      bodySmall: TextStyle(color: Colors.grey),
+    ),
+    dividerColor: Colors.grey[300],
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      labelStyle: const TextStyle(color: almostBlack),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        borderSide: const BorderSide(color: secondaryBlue, width: 2.0),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor: secondaryBlue,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 16.0),
+      ),
+    ),
+  );
+
+  // Tema Escuro
+  static final ThemeData darkTheme = ThemeData(
+    primaryColor: primaryGreen, // Cor de destaque
+    scaffoldBackgroundColor: almostBlack, // Fundo escuro
+    brightness: Brightness.dark,
+    fontFamily: 'Roboto',
+    // Configurações de cores para o tema escuro
+    appBarTheme: const AppBarTheme(
+      backgroundColor: almostBlack,
+      foregroundColor: lightGray,
+      iconTheme: IconThemeData(color: lightGray),
+    ),
+    cardColor: darkBlue, // Cor para cards/containers em modo escuro
+    textTheme: const TextTheme(
+      bodyLarge: TextStyle(color: lightGray),
+      bodyMedium: TextStyle(color: lightGray),
+      bodySmall: TextStyle(color: Colors.grey),
+    ),
+    dividerColor: Colors.grey[700],
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: darkBlue,
+      labelStyle: const TextStyle(color: lightGray),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        borderSide: const BorderSide(color: primaryGreen, width: 2.0),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        foregroundColor: almostBlack,
+        backgroundColor: primaryGreen, // Botões em verde para destaque
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 16.0),
+      ),
+    ),
+  );
+
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'MiPoupe',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        // Tema principal do aplicativo
-        primaryColor: primaryGreen,
-        scaffoldBackgroundColor: lightGray,
-        fontFamily: 'Roboto',
-
-        // Estilo para os campos de texto.
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          labelStyle: const TextStyle(color: almostBlack),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12.0),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12.0),
-            borderSide: const BorderSide(color: secondaryBlue, width: 2.0),
-          ),
-        ),
-        // Estilo para botões elevados.
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            foregroundColor: Colors.white,
-            backgroundColor: secondaryBlue, // Cor do texto do botão
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.0),
-            ),
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-          ),
-        ),
-      ),
-      // A tela inicial agora é a de Login.
-      home: const LoginScreen(),
+      theme: lightTheme, // Tema padrão
+      darkTheme: darkTheme, // Tema escuro
+      themeMode: _themeMode, // Gerencia qual tema usar
+      // Passa a função de alternar tema e o modo atual para o LoginScreen
+      home: LoginScreen(toggleTheme: _toggleTheme, currentThemeMode: _themeMode),
     );
   }
 }
 
 // --- Tela de Login e Registro ---
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final Function(ThemeMode) toggleTheme;
+  final ThemeMode currentThemeMode;
+
+  const LoginScreen({super.key, required this.toggleTheme, required this.currentThemeMode});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -159,7 +233,12 @@ class _LoginScreenState extends State<LoginScreen> {
         if (mounted) {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const HomeScreen()),
+            MaterialPageRoute(
+              builder: (context) => HomeScreen(
+                toggleTheme: widget.toggleTheme,
+                currentThemeMode: widget.currentThemeMode,
+              ),
+            ),
           );
         }
         return;
@@ -185,11 +264,12 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Logo
-                Image.asset('assets/Logo_MiPoupe2.png', height: 120),
+                // Note: Assuming 'assets/Logo_MiPoupe2.png' exists in your assets folder
+                Image.asset('assets/Logo_MiPoupe2.png', height: 120, errorBuilder: (context, error, stackTrace) => const SizedBox(height: 120, child: Center(child: Text('MiPoupe Logo', style: TextStyle(fontSize: 24, color: secondaryBlue))))),
                 const SizedBox(height: 24),
-                const Text('Bem-vindo ao MiPoupe', textAlign: TextAlign.center, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: almostBlack)),
+                const Text('Bem-vindo ao MiPoupe', textAlign: TextAlign.center, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Text('Organize suas finanças com facilidade.', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Colors.grey[700])),
+                Text('Organize suas finanças com facilidade.', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Theme.of(context).textTheme.bodySmall?.color)),
                 const SizedBox(height: 40),
                 TextField(controller: _emailController, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined))),
                 const SizedBox(height: 16),
@@ -213,8 +293,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                   OutlinedButton(
                     onPressed: _signUp,
-                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16.0), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)), side: const BorderSide(color: secondaryBlue, width: 1.5)),
-                    child: const Text('Criar nova conta', style: TextStyle(fontSize: 18, color: secondaryBlue, fontWeight: FontWeight.bold)),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16.0), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)), side: BorderSide(color: Theme.of(context).primaryColor, width: 1.5)),
+                    child: Text('Criar nova conta', style: TextStyle(fontSize: 18, color: Theme.of(context).primaryColor, fontWeight: FontWeight.bold)),
                   )
                 ],
               ],
@@ -228,7 +308,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
 // --- Estrutura Principal com Navegação ---
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final Function(ThemeMode) toggleTheme;
+  final ThemeMode currentThemeMode;
+
+  const HomeScreen({super.key, required this.toggleTheme, required this.currentThemeMode});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -239,7 +322,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<Map<String, dynamic>> _transactions = [];
 
   void _onItemTapped(int index) {
-    if (index > 1) return; 
     setState(() {
       _selectedIndex = index;
     });
@@ -248,7 +330,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void _signOut() {
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      MaterialPageRoute(
+        builder: (context) => LoginScreen(
+          toggleTheme: widget.toggleTheme,
+          currentThemeMode: widget.currentThemeMode,
+        ),
+      ),
       (route) => false,
     );
   }
@@ -280,36 +367,52 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Lista de páginas, incluindo a nova SettingsScreen
     final List<Widget> pages = [
       HomePage(transactions: _transactions, onAddTransaction: _showAddTransactionSheet),
       ReportsScreen(transactions: _transactions),
+      const Placeholder(), // Placeholder para 'Carteira' (Index 2)
+      SettingsScreen(
+        toggleTheme: widget.toggleTheme,
+        currentThemeMode: widget.currentThemeMode,
+        onSignOut: _signOut,
+      ), // Configurações (Index 3)
     ];
+    
+    // Define a cor de fundo do BottomAppBar para se adaptar ao tema
+    final Color barColor = Theme.of(context).brightness == Brightness.dark ? darkBlue : Colors.white;
+    final Color iconColor = Theme.of(context).brightness == Brightness.dark ? lightGray : Colors.grey[600]!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('MiPoupe', style: TextStyle(fontWeight: FontWeight.bold, color: almostBlack)),
+        title: const Text('MiPoupe', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: almostBlack),
         actions: [
           IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded)),
           IconButton(onPressed: _signOut, icon: const Icon(Icons.logout)),
         ],
       ),
       body: pages[_selectedIndex],
-      floatingActionButton: FloatingActionButton(onPressed: _showAddTransactionSheet, child: const Icon(Icons.add, color: Colors.white,), backgroundColor: secondaryBlue),
+      // CORREÇÃO APLICADA AQUI: o argumento 'child' agora é o último.
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddTransactionSheet, 
+        backgroundColor: secondaryBlue,
+        child: const Icon(Icons.add, color: Colors.white,),
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
+        color: barColor, // Cor de fundo da barra de navegação
         shape: const CircularNotchedRectangle(),
         notchMargin: 8.0,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            IconButton(icon: Icon(Icons.home, color: _selectedIndex == 0 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(0)),
-            IconButton(icon: Icon(Icons.bar_chart, color: _selectedIndex == 1 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(1)),
+            IconButton(icon: Icon(Icons.home, color: _selectedIndex == 0 ? secondaryBlue : iconColor), onPressed: () => _onItemTapped(0)),
+            IconButton(icon: Icon(Icons.bar_chart, color: _selectedIndex == 1 ? secondaryBlue : iconColor), onPressed: () => _onItemTapped(1)),
             const SizedBox(width: 40),
-            IconButton(icon: Icon(Icons.account_balance_wallet_outlined, color: _selectedIndex == 2 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(2)),
-            IconButton(icon: Icon(Icons.settings_outlined, color: _selectedIndex == 3 ? secondaryBlue : Colors.grey[600]), onPressed: () => _onItemTapped(3)),
+            IconButton(icon: Icon(Icons.account_balance_wallet_outlined, color: _selectedIndex == 2 ? secondaryBlue : iconColor), onPressed: () => _onItemTapped(2)),
+            IconButton(icon: Icon(Icons.settings_outlined, color: _selectedIndex == 3 ? secondaryBlue : iconColor), onPressed: () => _onItemTapped(3)), // Agora funcional
           ],
         ),
       ),
@@ -333,7 +436,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('Adicionar Transação', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: almostBlack)),
+                  const Text('Adicionar Transação', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
                   TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Nome da Transação')),
                   const SizedBox(height: 16),
@@ -341,7 +444,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 16),
                   SegmentedButton<String>(
                     style: SegmentedButton.styleFrom(
-                      foregroundColor: almostBlack,
+                      foregroundColor: Theme.of(context).textTheme.bodyLarge?.color,
                       selectedForegroundColor: Colors.white,
                       selectedBackgroundColor: secondaryBlue,
                     ),
@@ -404,7 +507,7 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 24),
               _buildActionButtons(),
               const SizedBox(height: 24),
-              const Text('Transações Recentes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: almostBlack)),
+              const Text('Transações Recentes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               _buildTransactionsList(widget.transactions),
             ],
@@ -425,7 +528,7 @@ class _HomePageState extends State<HomePage> {
             child: Text(
               "Nenhuma transação encontrada.\nAdicione uma nova no botão '+' abaixo!",
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+              style: TextStyle(fontSize: 16, color: Theme.of(context).textTheme.bodySmall?.color),
             ),
           ),
         ),
@@ -491,7 +594,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildTransactionsList(List<Map<String, dynamic>> transactions) {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(12)),
       child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -508,7 +611,7 @@ class _HomePageState extends State<HomePage> {
               backgroundColor: isIncome ? primaryGreen.withOpacity(0.1) : Colors.red.withOpacity(0.1),
               child: Icon(isIncome ? Icons.arrow_downward : Icons.arrow_upward, color: isIncome ? primaryGreen : Colors.red),
             ),
-            title: Text(transaction['name'], style: const TextStyle(fontWeight: FontWeight.w600, color: almostBlack)),
+            title: Text(transaction['name'], style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(formattedDate),
             trailing: Text(
               NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$ ').format(amount.abs()),
@@ -516,7 +619,7 @@ class _HomePageState extends State<HomePage> {
             ),
           );
         },
-        separatorBuilder: (context, index) => const Divider(height: 1, indent: 16, endIndent: 16),
+        separatorBuilder: (context, index) => Divider(height: 1, indent: 16, endIndent: 16, color: Theme.of(context).dividerColor),
       ),
     );
   }
@@ -567,7 +670,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               padding: const EdgeInsets.symmetric(vertical: 40.0),
               child: Text(
                 'Nenhuma transação para este mês.',
-                style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+                style: TextStyle(fontSize: 16, color: Theme.of(context).textTheme.bodySmall?.color),
               ),
             ),
           )
@@ -604,20 +707,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: _selectedMonth,
           isExpanded: true,
-          icon: const Icon(Icons.calendar_today_outlined, color: secondaryBlue),
+          icon: Icon(Icons.calendar_today_outlined, color: Theme.of(context).primaryColor),
           items: List.generate(12, (index) {
             return DropdownMenuItem<int>(
               value: index + 1,
               child: Text(
                 _getMonthName(index + 1),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: almostBlack),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             );
           }),
@@ -637,6 +740,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: Theme.of(context).cardColor,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Row(
@@ -650,7 +754,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 16, color: Colors.grey[700])),
+                  Text(title, style: TextStyle(fontSize: 16, color: Theme.of(context).textTheme.bodySmall?.color)),
                   const SizedBox(height: 4),
                   Text(
                     NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$ ').format(amount),
@@ -666,3 +770,127 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 }
 
+// --- Tela de Configurações (StatefulWidget) ---
+class SettingsScreen extends StatefulWidget {
+  final Function(ThemeMode) toggleTheme;
+  final ThemeMode currentThemeMode;
+  final VoidCallback onSignOut;
+
+  const SettingsScreen({
+    super.key,
+    required this.toggleTheme,
+    required this.currentThemeMode,
+    required this.onSignOut,
+  });
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  // Estado local para o switch de notificações
+  bool _notificationsEnabled = true;
+  
+  // Função para simular o pop-up de configurações de segurança
+  void _showSecurityOptionsDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Configurações de Segurança'),
+          content: const Text('Aqui você pode redefinir sua senha ou configurar biometria.\n(Funcionalidade simulada para demonstração).'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('Entendi', style: TextStyle(color: Theme.of(context).primaryColor)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Acessa o modo de tema atual através do widget.
+    final bool isDarkMode = widget.currentThemeMode == ThemeMode.dark;
+    final Color primaryColor = Theme.of(context).primaryColor;
+    
+    return ListView(
+      padding: const EdgeInsets.all(16.0),
+      children: [
+        const Text(
+          'Configurações',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        ),
+        Divider(color: primaryColor.withOpacity(0.5)),
+        
+        // --- Opção de Modo Escuro (CORREÇÃO FINAL) ---
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(isDarkMode ? Icons.dark_mode : Icons.light_mode, color: primaryColor),
+          title: const Text('Modo Escuro'),
+          subtitle: Text('Tema atual: ${isDarkMode ? 'Escuro' : 'Claro'}'), 
+          trailing: Switch(
+            // O valor do Switch AGORA sempre reflete o estado global atual
+            value: isDarkMode,
+            onChanged: (bool value) {
+              // Chama a função global, que reconstrói toda a MaterialApp, atualizando o tema.
+              // O Flutter garante que o novo valor (value) seja usado para determinar o ThemeMode.
+              widget.toggleTheme(value ? ThemeMode.dark : ThemeMode.light);
+            },
+            // Usamos primaryGreen para o ativo, que é contrastante em ambos os temas
+            activeColor: primaryGreen, 
+          ),
+        ),
+        Divider(color: primaryColor.withOpacity(0.5)),
+
+        // --- Opção de Notificações (Funcional) ---
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.notifications_active_outlined, color: primaryColor),
+          title: const Text('Notificações'),
+          subtitle: Text(_notificationsEnabled ? 'Ativas' : 'Desativadas'),
+          trailing: Switch(
+            value: _notificationsEnabled, 
+            onChanged: (bool value) {
+              setState(() {
+                _notificationsEnabled = value;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Notificações ${value ? 'Ativadas' : 'Desativadas'}')),
+              );
+            },
+            activeColor: primaryColor,
+          ),
+        ),
+        Divider(color: primaryColor.withOpacity(0.5)),
+
+        // --- Opção de Senha e Segurança (Funcional - Simulação) ---
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.security, color: primaryColor),
+          title: const Text('Segurança e Acesso'),
+          subtitle: const Text('Mudar senha ou configurar biometria'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _showSecurityOptionsDialog, // Mostra o diálogo de simulação
+        ),
+        Divider(color: primaryColor.withOpacity(0.5)),
+
+        // --- Opção de Sair da Conta (Funcional) ---
+        const SizedBox(height: 24),
+        OutlinedButton.icon(
+          onPressed: widget.onSignOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Sair da Conta'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.redAccent,
+            side: const BorderSide(color: Colors.redAccent),
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+          ),
+        ),
+      ],
+    );
+  }
+}
