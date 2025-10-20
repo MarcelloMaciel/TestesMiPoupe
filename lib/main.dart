@@ -24,6 +24,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:fl_chart/fl_chart.dart';
 // Importação necessária para agrupar transações por categoria
 import 'package:collection/collection.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert'; // Para usar jsonEncode e jsonDecode
 
 // --- Paleta de Cores ---
 const Color lightGray = Color(0xFFEBE8E9);
@@ -59,8 +61,6 @@ class _MiPoupeAppState extends State<MiPoupeApp> {
   }
 
   // --- TEMAS (Light e Dark) ---
-
-  // Tema Claro (Padrão)
   static final ThemeData lightTheme = ThemeData(
     primaryColor: primaryGreen,
     scaffoldBackgroundColor: lightGray,
@@ -97,7 +97,6 @@ class _MiPoupeAppState extends State<MiPoupeApp> {
         padding: const EdgeInsets.symmetric(vertical: 16.0),
       ),
     ),
-    // Define as cores do Switch para o Tema Claro
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
@@ -107,7 +106,7 @@ class _MiPoupeAppState extends State<MiPoupeApp> {
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return secondaryBlue.withValues(alpha: 0.5);
+          return secondaryBlue.withOpacity(0.5);
         }
         return Colors.grey.shade300;
       }),
@@ -156,7 +155,6 @@ class _MiPoupeAppState extends State<MiPoupeApp> {
         padding: const EdgeInsets.symmetric(vertical: 16.0),
       ),
     ),
-    // Define as cores do Switch para o Tema Escuro
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
@@ -166,7 +164,7 @@ class _MiPoupeAppState extends State<MiPoupeApp> {
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return primaryGreen.withValues(alpha: 0.5); // Trilha ativa no modo escuro
+          return primaryGreen.withOpacity(0.5); // Trilha ativa no modo escuro
         }
         return Colors.grey.shade700; // Trilha inativa no modo escuro (evita ser invisível)
       }),
@@ -188,16 +186,14 @@ class _MiPoupeAppState extends State<MiPoupeApp> {
   }
 }
 
-// --- Definições de Modelos de Dados ---
-
-// Simula a estrutura de uma Conta (Corrente, Poupança, etc.)
+// --- Definições de Modelos de Dados com toJson/fromJson ---
 class Account {
   final String id;
-  final String name;
-  final String type; // 'checking', 'savings', 'investment', 'cash'
-  final double balance;
-  final IconData icon;
-  final Color color;
+  String name;
+  String type;
+  double balance;
+  IconData icon;
+  Color color;
 
   Account({
     required this.id,
@@ -207,17 +203,35 @@ class Account {
     required this.icon,
     required this.color,
   });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'type': type,
+        'balance': balance,
+        'iconCodePoint': icon.codePoint,
+        'iconFontFamily': icon.fontFamily,
+        'colorValue': color.value,
+      };
+
+  factory Account.fromJson(Map<String, dynamic> json) => Account(
+        id: json['id'],
+        name: json['name'],
+        type: json['type'],
+        balance: (json['balance'] as num).toDouble(),
+        icon: IconData(json['iconCodePoint'], fontFamily: json['iconFontFamily']),
+        color: Color(json['colorValue']),
+      );
 }
 
-// Simula a estrutura de uma Transação
 class Transaction {
   final String id;
   final String description;
-  final double amount; // Positivo para receitas, negativo para despesas
+  final double amount;
   final DateTime date;
   final String category;
   final String accountId;
-  final String type; // 'income' ou 'expense'
+  final String type;
 
   Transaction({
     required this.id,
@@ -228,25 +242,27 @@ class Transaction {
     required this.accountId,
     required this.type,
   });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'description': description,
+        'amount': amount,
+        'date': date.toIso8601String(),
+        'category': category,
+        'accountId': accountId,
+        'type': type,
+      };
+
+  factory Transaction.fromJson(Map<String, dynamic> json) => Transaction(
+        id: json['id'],
+        description: json['description'],
+        amount: (json['amount'] as num).toDouble(),
+        date: DateTime.parse(json['date']),
+        category: json['category'],
+        accountId: json['accountId'],
+        type: json['type'],
+      );
 }
-
-// Dados simulados iniciais para a carteira
-final List<Account> initialAccounts = [
-  Account(id: 'c1', name: 'Conta Corrente', type: 'checking', balance: 5200.50, icon: Icons.credit_card, color: secondaryBlue),
-  Account(id: 'c2', name: 'Poupança de Emergência', type: 'savings', balance: 12500.00, icon: Icons.account_balance, color: primaryGreen),
-  Account(id: 'c3', name: 'Investimento em Ações', type: 'investment', balance: 8750.75, icon: Icons.trending_up, color: Colors.orange),
-  Account(id: 'c4', name: 'Dinheiro Físico', type: 'cash', balance: 150.00, icon: Icons.money, color: Colors.brown),
-];
-
-// Transações simuladas iniciais
-List<Transaction> initialTransactions = [
-  Transaction(id: 't1', description: 'Salário Mensal', amount: 4500.00, date: DateTime.now().subtract(const Duration(days: 1)), category: 'Salário', accountId: 'c1', type: 'income'),
-  Transaction(id: 't2', description: 'Aluguel', amount: -1500.00, date: DateTime.now().subtract(const Duration(days: 2)), category: 'Moradia', accountId: 'c1', type: 'expense'),
-  Transaction(id: 't3', description: 'Supermercado', amount: -350.50, date: DateTime.now().subtract(const Duration(days: 3)), category: 'Alimentação', accountId: 'c4', type: 'expense'),
-  Transaction(id: 't4', description: 'Compra de Ações PETR4', amount: -200.00, date: DateTime.now().subtract(const Duration(days: 4)), category: 'Investimentos', accountId: 'c3', type: 'expense'),
-  Transaction(id: 't5', description: 'Venda de Item Antigo', amount: 120.00, date: DateTime.now().subtract(const Duration(days: 5)), category: 'Outros', accountId: 'c4', type: 'income'),
-];
-
 
 // --- Tela de Login e Registro ---
 class LoginScreen extends StatefulWidget {
@@ -260,17 +276,13 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // Lista local para simular um banco de dados de usuários.
-  static final List<Map<String, String>> _registeredUsers = [];
-
-  // Controladores para os campos de texto.
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  // Estado para controlar a visibilidade da senha.
   bool _isPasswordVisible = false;
   bool _isLoading = false;
 
   void _showMessage(String message, {bool isError = true}) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
@@ -287,16 +299,22 @@ class _LoginScreenState extends State<LoginScreen> {
       _showMessage('Por favor, preencha email e senha.');
       return;
     }
-
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 500));
 
-    final userExists = _registeredUsers.any((user) => user['email'] == email);
+    final prefs = await SharedPreferences.getInstance();
+    final usersString = prefs.getString('users') ?? '{}';
+    final Map<String, dynamic> users = jsonDecode(usersString);
 
-    if (userExists) {
+    if (users.containsKey(email)) {
       _showMessage('Este e-mail já está cadastrado. Tente fazer o login.');
     } else {
-      _registeredUsers.add({'email': email, 'password': password});
+      users[email] = password;
+      await prefs.setString('users', jsonEncode(users));
+
+      final initialAccount = Account(id: 'c1', name: 'Carteira', type: 'cash', balance: 0.0, icon: Icons.account_balance_wallet, color: secondaryBlue);
+      await prefs.setString('accounts_$email', jsonEncode([initialAccount.toJson()]));
+      await prefs.setString('transactions_$email', jsonEncode([]));
+
       _showMessage('Conta criada com sucesso! Por favor, faça o login.', isError: false);
       _emailController.clear();
       _passwordController.clear();
@@ -313,36 +331,30 @@ class _LoginScreenState extends State<LoginScreen> {
       _showMessage('Por favor, preencha email e senha.');
       return;
     }
-
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    try {
-      final user = _registeredUsers.firstWhere(
-        (user) => user['email'] == email,
-        orElse: () => {},
-      );
-
-      if (user.isEmpty) {
-        _showMessage('Usuário não encontrado. Crie uma nova conta.');
-      } else if (user['password'] == password) {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => HomeScreen(
-                toggleTheme: widget.toggleTheme,
-                initialThemeMode: widget.currentThemeMode,
-              ),
+    
+    final prefs = await SharedPreferences.getInstance();
+    final usersString = prefs.getString('users') ?? '{}';
+    final Map<String, dynamic> users = jsonDecode(usersString);
+    
+    if (!users.containsKey(email)) {
+      _showMessage('Usuário não encontrado. Crie uma nova conta.');
+    } else if (users[email] == password) {
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => HomeScreen(
+              userEmail: email,
+              toggleTheme: widget.toggleTheme,
+              initialThemeMode: widget.currentThemeMode,
             ),
-          );
-        }
-        return;
-      } else {
-        _showMessage('Senha incorreta. Tente novamente.');
+          ),
+        );
       }
-    } catch (e) {
-      _showMessage('Ocorreu um erro. Tente novamente.');
+      return;
+    } else {
+      _showMessage('Senha incorreta. Tente novamente.');
     }
 
     if (mounted) setState(() => _isLoading = false);
@@ -359,10 +371,7 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Logo: Mantido o uso de Image.asset por requisição, embora não seja carregado
-                // neste ambiente de arquivo único. Certifique-se de que o arquivo 'assets/logo.png'
-                // exista no seu projeto Flutter.
-                Image.asset('assets/logo_MiPoupe2.png', height: 120),
+                Image.asset('assets/Logo_MiPoupe2.png', height: 120),
                 const SizedBox(height: 24),
                 const Text('Bem-vindo ao MiPoupe', textAlign: TextAlign.center, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
@@ -405,10 +414,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
 // --- Estrutura Principal com Navegação ---
 class HomeScreen extends StatefulWidget {
+  final String userEmail;
   final Function(ThemeMode) toggleTheme;
   final ThemeMode initialThemeMode;
 
-  const HomeScreen({super.key, required this.toggleTheme, required this.initialThemeMode});
+  const HomeScreen({super.key, required this.userEmail, required this.toggleTheme, required this.initialThemeMode});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -416,10 +426,44 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
-  // Alterado para usar o modelo de dados Transaction
-  final List<Transaction> _transactions = [...initialTransactions];
-  final List<Account> _accounts = [...initialAccounts];
+  List<Account> _accounts = [];
+  List<Transaction> _transactions = [];
   late ThemeMode _currentThemeMode;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentThemeMode = widget.initialThemeMode;
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final accountsString = prefs.getString('accounts_${widget.userEmail}') ?? '[]';
+    final transactionsString = prefs.getString('transactions_${widget.userEmail}') ?? '[]';
+
+    setState(() {
+      final List<dynamic> decodedAccounts = jsonDecode(accountsString);
+      _accounts = decodedAccounts.map((json) => Account.fromJson(json)).toList();
+
+      final List<dynamic> decodedTransactions = jsonDecode(transactionsString);
+      _transactions = decodedTransactions.map((json) => Transaction.fromJson(json)).toList();
+      
+      _transactions.sort((a, b) => b.date.compareTo(a.date));
+      _isLoading = false;
+    });
+  }
+  
+  Future<void> _saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final accountsJson = _accounts.map((acc) => acc.toJson()).toList();
+    final transactionsJson = _transactions.map((trans) => trans.toJson()).toList();
+    
+    await prefs.setString('accounts_${widget.userEmail}', jsonEncode(accountsJson));
+    await prefs.setString('transactions_${widget.userEmail}', jsonEncode(transactionsJson));
+  }
+
 
   void _onItemTapped(int index) {
     setState(() {
@@ -427,25 +471,19 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _signOut() {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => LoginScreen(
-          toggleTheme: widget.toggleTheme,
-          currentThemeMode: _currentThemeMode,
+  Future<void> _signOut() async {
+    if (mounted) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => LoginScreen(
+            toggleTheme: widget.toggleTheme,
+            currentThemeMode: _currentThemeMode,
+          ),
         ),
-      ),
-      (route) => false,
-    );
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _currentThemeMode = widget.initialThemeMode;
-    // Garante que as transações estejam ordenadas por data mais recente
-    _transactions.sort((a, b) => b.date.compareTo(a.date));
+        (route) => false,
+      );
+    }
   }
 
   void _handleThemeChange(ThemeMode themeMode) {
@@ -455,8 +493,7 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.toggleTheme(themeMode);
   }
   
-  // Função atualizada para adicionar transação usando o novo modelo
-  void _addTransaction({required String description, required String amount, required String type, required String category, required String accountId}) {
+  Future<void> _addTransaction({required String description, required String amount, required String type, required String category, required String accountId}) async {
     if (description.isEmpty || amount.isEmpty || category.isEmpty || accountId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Por favor, preencha todos os campos.'), backgroundColor: Colors.orange));
       return;
@@ -468,12 +505,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    // O valor final é negativo para despesas
     final finalAmount = type == 'expense' ? -parsedAmount.abs() : parsedAmount.abs();
-
-    setState(() {
-      // 1. Adicionar a nova transação
-      _transactions.insert(0, Transaction(
+    
+    final newTransaction = Transaction(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         description: description,
         amount: finalAmount,
@@ -481,27 +515,21 @@ class _HomeScreenState extends State<HomeScreen> {
         category: category,
         accountId: accountId,
         type: type,
-      ));
+    );
 
-      // 2. Atualizar o saldo da conta
+    setState(() {
+      _transactions.insert(0, newTransaction);
+      _transactions.sort((a, b) => b.date.compareTo(a.date));
       final accountIndex = _accounts.indexWhere((a) => a.id == accountId);
-      if (accountIndex != -1) {
-        final currentAccount = _accounts[accountIndex];
-        // Criamos uma nova instância de Account com o novo saldo (imutabilidade)
-        _accounts[accountIndex] = Account(
-          id: currentAccount.id,
-          name: currentAccount.name,
-          type: currentAccount.type,
-          balance: currentAccount.balance + finalAmount, // Soma (ou subtrai)
-          icon: currentAccount.icon,
-          color: currentAccount.color,
-        );
+      if(accountIndex != -1) {
+          _accounts[accountIndex].balance += finalAmount;
       }
     });
+
+    await _saveData();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Transação "$description" salva!'), backgroundColor: primaryGreen));
   }
 
-  // Mapa de categorias disponíveis para o BottomSheet e para o gráfico
   final Map<String, IconData> _categories = {
     'Salário': Icons.work,
     'Investimentos': Icons.trending_up,
@@ -516,22 +544,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Lista de páginas
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    
     final List<Widget> pages = [
       HomePage(
         transactions: _transactions,
+        accounts: _accounts, // Passando a lista de contas
         onAddTransaction: _showAddTransactionSheet,
         totalBalance: _accounts.fold(0.0, (sum, acc) => sum + acc.balance),
       ),
       ReportsScreen(transactions: _transactions),
-      // NOVO: WalletScreen no índice 2
       WalletScreen(
         accounts: _accounts,
         transactions: _transactions,
         categories: _categories,
         onAddTransaction: _showAddTransactionSheet,
         onTransfer: _performTransfer,
-        // Passa a função para o WalletScreen poder chamar o showTransferSheet
         showTransferSheet: _showTransferSheet, 
       ), 
       SettingsScreen(
@@ -541,7 +571,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     ];
     
-    // Define a cor de fundo do BottomAppBar para se adaptar ao tema
     final Color barColor = Theme.of(context).brightness == Brightness.dark ? darkBlue : Colors.white;
     final Color iconColor = Theme.of(context).brightness == Brightness.dark ? lightGray : Colors.grey[600]!;
 
@@ -551,7 +580,6 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
-          // Botão de busca/filtro só aparece na Carteira
           if (_selectedIndex == 2) 
             IconButton(
               onPressed: () => _showFilterSheet(context, _transactions, _categories), 
@@ -571,7 +599,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
-        color: barColor, // Cor de fundo da barra de navegação
+        color: barColor,
         shape: const CircularNotchedRectangle(),
         notchMargin: 8.0,
         child: Row(
@@ -588,90 +616,47 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
   
-  // Função para simular a transferência entre contas
-  void _performTransfer({required String fromAccountId, required String toAccountId, required double amount}) {
+  Future<void> _performTransfer({required String fromAccountId, required String toAccountId, required double amount}) async {
     if (fromAccountId == toAccountId) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não é possível transferir para a mesma conta.'), backgroundColor: Colors.orange));
       return;
     }
     
-    // Encontra o nome da conta de destino antes de atualizar os saldos
     final toAccountName = _accounts.firstWhereOrNull((a) => a.id == toAccountId)?.name ?? 'Conta Desconhecida';
     final fromAccountName = _accounts.firstWhereOrNull((a) => a.id == fromAccountId)?.name ?? 'Conta Desconhecida';
 
-    setState(() {
-      // 1. Debita da conta de origem
-      final fromAccountIndex = _accounts.indexWhere((a) => a.id == fromAccountId);
-      if (fromAccountIndex != -1) {
-        final currentAccount = _accounts[fromAccountIndex];
-        // Verifica se há saldo suficiente (simulação simples)
-        if (currentAccount.balance >= amount) {
-          _accounts[fromAccountIndex] = Account(
-            id: currentAccount.id,
-            name: currentAccount.name,
-            type: currentAccount.type,
-            balance: currentAccount.balance - amount,
-            icon: currentAccount.icon,
-            color: currentAccount.color,
-          );
-          
-          // 2. Credita na conta de destino (Só credita se o débito foi bem sucedido)
-          final toAccountIndex = _accounts.indexWhere((a) => a.id == toAccountId);
-          if (toAccountIndex != -1) {
-            final currentAccount = _accounts[toAccountIndex];
-            _accounts[toAccountIndex] = Account(
-              id: currentAccount.id,
-              name: currentAccount.name,
-              type: currentAccount.type,
-              balance: currentAccount.balance + amount,
-              icon: currentAccount.icon,
-              color: currentAccount.color,
-            );
-          }
-          
-          // 3. Adiciona transações de transferência (saída e entrada)
-          
-          // Transação de Saída
-          _transactions.insert(0, Transaction(
-            id: 'out-${DateTime.now().millisecondsSinceEpoch}',
-            description: 'Transferência p/ $toAccountName',
-            amount: -amount,
-            date: DateTime.now(),
-            category: 'Transferência',
-            accountId: fromAccountId,
-            type: 'expense',
-          ));
-          
-          // Transação de Entrada (com um pequeno delay simulado para IDs únicos)
-          _transactions.insert(0, Transaction(
-            id: 'in-${DateTime.now().millisecondsSinceEpoch + 1}',
-            description: 'Transferência de $fromAccountName',
-            amount: amount,
-            date: DateTime.now().add(const Duration(milliseconds: 1)),
-            category: 'Transferência',
-            accountId: toAccountId,
-            type: 'income',
-          ));
-          
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Transferência de ${NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$ ').format(amount)} realizada com sucesso!'), backgroundColor: primaryGreen));
+    final fromAccountIndex = _accounts.indexWhere((a) => a.id == fromAccountId);
+    final toAccountIndex = _accounts.indexWhere((a) => a.id == toAccountId);
 
-        } else {
-          // Saldo insuficiente
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saldo insuficiente na conta de origem.'), backgroundColor: Colors.redAccent));
-          return; 
-        }
+    if (fromAccountIndex != -1 && toAccountIndex != -1) {
+      if (_accounts[fromAccountIndex].balance >= amount) {
+        setState(() {
+          _accounts[fromAccountIndex].balance -= amount;
+          _accounts[toAccountIndex].balance += amount;
+
+          final outTransaction = Transaction(id: 'out-${DateTime.now().millisecondsSinceEpoch}', description: 'Transferência p/ $toAccountName', amount: -amount, date: DateTime.now(), category: 'Transferência', accountId: fromAccountId, type: 'expense');
+          final inTransaction = Transaction(id: 'in-${DateTime.now().millisecondsSinceEpoch + 1}', description: 'Transferência de $fromAccountName', amount: amount, date: DateTime.now().add(const Duration(milliseconds: 1)), category: 'Transferência', accountId: toAccountId, type: 'income');
+
+          _transactions.insert(0, outTransaction);
+          _transactions.insert(0, inTransaction);
+          _transactions.sort((a, b) => b.date.compareTo(a.date));
+        });
+
+        await _saveData();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Transferência de ${NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$ ').format(amount)} realizada com sucesso!'), backgroundColor: primaryGreen));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saldo insuficiente na conta de origem.'), backgroundColor: Colors.redAccent));
       }
-    });
+    }
   }
 
 
-  // Função unificada para mostrar o BottomSheet de Adicionar Transação
   void _showAddTransactionSheet({String initialType = 'expense'}) {
     final descriptionController = TextEditingController();
     final amountController = TextEditingController();
     String transactionType = initialType;
     String? selectedCategory;
-    String? selectedAccountId = _accounts.first.id; // Seleciona a primeira conta como padrão
+    String? selectedAccountId = _accounts.isNotEmpty ? _accounts.first.id : null;
 
     showModalBottomSheet(
       context: context,
@@ -690,7 +675,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Text('Adicionar Transação', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
                   
-                  // Tipo de Transação (Receita/Despesa)
                   SegmentedButton<String>(
                     style: SegmentedButton.styleFrom(
                       foregroundColor: Theme.of(context).textTheme.bodyLarge?.color,
@@ -707,16 +691,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-
                   TextField(controller: descriptionController, decoration: const InputDecoration(labelText: 'Descrição', prefixIcon: Icon(Icons.label_outline))),
                   const SizedBox(height: 16),
                   TextField(controller: amountController, keyboardType: TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Valor (R\$)', prefixText: "R\$ ")),
                   const SizedBox(height: 16),
                   
-                  // Seletor de Categoria
                   DropdownButtonFormField<String>(
                     decoration: const InputDecoration(labelText: 'Categoria', prefixIcon: Icon(Icons.category_outlined)),
-                    initialValue: selectedCategory,
+                    value: selectedCategory,
                     items: _categories.keys.map((String category) {
                       return DropdownMenuItem<String>(
                         value: category,
@@ -729,10 +711,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
                   
-                  // Seletor de Conta
                   DropdownButtonFormField<String>(
                     decoration: const InputDecoration(labelText: 'Conta', prefixIcon: Icon(Icons.account_balance_wallet_outlined)),
-                    initialValue: selectedAccountId,
+                    value: selectedAccountId,
                     items: _accounts.map((Account account) {
                       return DropdownMenuItem<String>(
                         value: account.id,
@@ -753,8 +734,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: () {
-                      if (selectedCategory == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Por favor, selecione uma categoria.'), backgroundColor: Colors.orange));
+                      if (selectedCategory == null || selectedAccountId == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Por favor, selecione uma categoria e uma conta.'), backgroundColor: Colors.orange));
                         return;
                       }
                       _addTransaction(
@@ -778,10 +759,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
   
-  // Função para mostrar o BottomSheet de Transferência
   void _showTransferSheet() {
     final amountController = TextEditingController();
-    String? fromAccountId = _accounts.first.id;
+    String? fromAccountId = _accounts.isNotEmpty ? _accounts.first.id : null;
     String? toAccountId = _accounts.length > 1 ? _accounts[1].id : null;
 
     showModalBottomSheet(
@@ -801,10 +781,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Text('Realizar Transferência', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
                   
-                  // Seletor de Conta de Origem
                   DropdownButtonFormField<String>(
                     decoration: const InputDecoration(labelText: 'De (Conta de Origem)', prefixIcon: Icon(Icons.account_balance_wallet_outlined)),
-                    initialValue: fromAccountId,
+                    value: fromAccountId,
                     items: _accounts.map((Account account) {
                       return DropdownMenuItem<String>(
                         value: account.id,
@@ -817,10 +796,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
                   
-                  // Seletor de Conta de Destino
                   DropdownButtonFormField<String>(
                     decoration: const InputDecoration(labelText: 'Para (Conta de Destino)', prefixIcon: Icon(Icons.swap_horiz_rounded)),
-                    initialValue: toAccountId,
+                    value: toAccountId,
                     items: _accounts.map((Account account) {
                       return DropdownMenuItem<String>(
                         value: account.id,
@@ -864,11 +842,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
   
-  // Função para mostrar o BottomSheet de Filtragem
   void _showFilterSheet(BuildContext context, List<Transaction> allTransactions, Map<String, IconData> categories) {
-    // Implementação da busca e filtro
-    // NOTE: A implementação real de filtragem e exibição em uma tela separada
-    // ou no próprio WalletScreen seria mais robusta, mas aqui faremos uma simulação simples.
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -889,7 +863,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 const Text('Opções de Filtro', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 
-                // Dropdown de Categoria (simulado)
                 DropdownButtonFormField<String>(
                   decoration: const InputDecoration(labelText: 'Filtrar por Categoria'),
                   items: categories.keys.map((String category) {
@@ -899,7 +872,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 16),
                 
-                // Dropdown de Data (simulado)
                 DropdownButtonFormField<String>(
                   decoration: const InputDecoration(labelText: 'Filtrar por Período'),
                   items: ['Últimos 7 dias', 'Último mês', 'Últimos 3 meses'].map((String period) {
@@ -953,7 +925,7 @@ class BalanceDisplay extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: darkBlue.withValues(alpha: 0.3),
+            color: darkBlue.withOpacity(0.3),
             blurRadius: 10,
             offset: const Offset(0, 5),
           )
@@ -988,13 +960,14 @@ class BalanceDisplay extends StatelessWidget {
 class HomePage extends StatefulWidget {
   // Alterado para usar o modelo Transaction
   final List<Transaction> transactions; 
+  final List<Account> accounts;
   final Function({String initialType}) onAddTransaction;
   final double totalBalance;
 
-  const HomePage({super.key, required this.transactions, required this.onAddTransaction, required this.totalBalance});
+  const HomePage({super.key, required this.transactions, required this.accounts, required this.onAddTransaction, required this.totalBalance});
 
   // Função estática para construir a lista de transações (reutilizada)
-  static Widget buildTransactionsList(BuildContext context, List<Transaction> transactions) {
+  static Widget buildTransactionsList(BuildContext context, List<Transaction> transactions, List<Account> allAccounts) {
     // Função local para mostrar detalhes da transação
     void showTransactionDetails(BuildContext context, Transaction transaction) {
       showModalBottomSheet(
@@ -1003,7 +976,7 @@ class HomePage extends StatefulWidget {
         backgroundColor: Theme.of(context).cardColor,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
         builder: (context) {
-          final Account? account = initialAccounts.firstWhereOrNull((a) => a.id == transaction.accountId);
+          final Account? account = allAccounts.firstWhereOrNull((a) => a.id == transaction.accountId); 
           
           // Widget auxiliar para exibir detalhes
           Widget buildDetailRow(BuildContext context, String title, String value, IconData icon, {Color? color}) {
@@ -1099,7 +1072,7 @@ class HomePage extends StatefulWidget {
 
           return ListTile(
             leading: CircleAvatar(
-              backgroundColor: isIncome ? primaryGreen.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
+              backgroundColor: isIncome ? primaryGreen.withOpacity(0.1) : Colors.red.withOpacity(0.1),
               child: Icon(isIncome ? Icons.arrow_downward : Icons.arrow_upward, color: isIncome ? primaryGreen : Colors.red),
             ),
             title: Text(transaction.description, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -1145,7 +1118,7 @@ class _HomePageState extends State<HomePage> {
               const Text('Transações Recentes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               // Exibe apenas as 5 transações mais recentes, usando o método estático
-              HomePage.buildTransactionsList(context, widget.transactions.take(5).toList()), 
+              HomePage.buildTransactionsList(context, widget.transactions.take(5).toList(), widget.accounts), 
             ],
           );
   }
@@ -1183,7 +1156,7 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.arrow_downward),
             label: const Text('Receita'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: primaryGreen.withValues(alpha: 0.1),
+              backgroundColor: primaryGreen.withOpacity(0.1),
               foregroundColor: primaryGreen,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1197,7 +1170,7 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.arrow_upward),
             label: const Text('Despesa'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent.withValues(alpha: 0.1),
+              backgroundColor: Colors.redAccent.withOpacity(0.1),
               foregroundColor: Colors.redAccent,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1258,7 +1231,9 @@ class _WalletScreenState extends State<WalletScreen> {
   void didUpdateWidget(covariant WalletScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.accounts != oldWidget.accounts) {
-      totalBalance = widget.accounts.fold(0.0, (sum, acc) => sum + acc.balance);
+      setState(() {
+        totalBalance = widget.accounts.fold(0.0, (sum, acc) => sum + acc.balance);
+      });
     }
   }
 
@@ -1418,7 +1393,7 @@ class _WalletScreenState extends State<WalletScreen> {
     ).toList();
     
     // Chama o método estático `buildTransactionsList` da classe `HomePage`
-    return HomePage.buildTransactionsList(context, recentTransactions); 
+    return HomePage.buildTransactionsList(context, recentTransactions, widget.accounts); 
   }
   
   // --- 4. Transferências e Pagamentos (Ações Rápidas) ---
@@ -1463,7 +1438,7 @@ class _WalletScreenState extends State<WalletScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
+                color: color.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 28),
@@ -1520,7 +1495,7 @@ class _WalletScreenState extends State<WalletScreen> {
       leading: Icon(icon, color: Colors.orange),
       title: Text('$description (${DateFormat('dd/MM').format(date)})'),
       subtitle: Text('Agendado'),
-      trailing: Text(NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$ ').format(amount.abs()), style: TextStyle(color: Colors.orange.withValues(alpha: 1.0), fontWeight: FontWeight.bold)),
+      trailing: Text(NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$ ').format(amount.abs()), style: TextStyle(color: Colors.orange.withOpacity(1.0), fontWeight: FontWeight.bold)),
       onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Detalhes de Pagamento Agendado para $description (Simulação)'), backgroundColor: Colors.orange)),
     );
   }
@@ -1765,7 +1740,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: color.withValues(alpha: 0.1),
+              backgroundColor: color.withOpacity(0.1),
               child: Icon(icon, color: color),
             ),
             const SizedBox(width: 16),
@@ -1842,7 +1817,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'Configurações',
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
-  Divider(color: primaryColor.withValues(alpha: 0.5)),
+  Divider(color: primaryColor.withOpacity(0.5)),
         
         // --- Opção de Modo Escuro ---
         ListTile(
@@ -1859,7 +1834,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ),
-  Divider(color: primaryColor.withValues(alpha: 0.5)),
+  Divider(color: primaryColor.withOpacity(0.5)),
 
         // --- Opção de Notificações (Funcional) ---
         ListTile(
@@ -1879,7 +1854,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ),
-  Divider(color: primaryColor.withValues(alpha: 0.5)),
+  Divider(color: primaryColor.withOpacity(0.5)),
 
         // --- Opção de Senha e Segurança (Funcional - Simulação) ---
         ListTile(
@@ -1890,7 +1865,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           trailing: const Icon(Icons.chevron_right),
           onTap: _showSecurityOptionsDialog, // Mostra o diálogo de simulação
         ),
-  Divider(color: primaryColor.withValues(alpha: 0.5)),
+  Divider(color: primaryColor.withOpacity(0.5)),
 
         // --- Opção de Sair da Conta (Funcional) ---
         const SizedBox(height: 24),
@@ -1909,3 +1884,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
+
