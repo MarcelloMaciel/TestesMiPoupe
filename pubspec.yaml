@@ -15,3 +15,8 @@ dependencies:
   firebase_core: ^2.32.0  # Atualizado (Corrige avisos de API)
   firebase_auth: ^4.19.1  # Atualizado
   cloud_firestore: ^4.17.2 # Atualizado
+  
+flutter:
+  uses-material-design: true  # <--- ESSA LINHA É OBRIGATÓRIA PARA OS ÍCONES
+  assets:
+    - assets/ 
