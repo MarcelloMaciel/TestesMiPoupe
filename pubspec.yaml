@@ -9,20 +9,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-  intl: ^0.20.2
-  fl_chart: ^1.1.1
-  collection: ^1.18.0
-  shared_preferences: ^2.2.3
-
-
-dev_dependencies:
-  flutter_test:
+  flutter_localizations: 
     sdk: flutter
-
-  flutter_lints: ^6.0.0
-
+  intl: 0.20.2           # Atualizado
+  fl_chart: ^0.68.0       # Atualizado
+  collection: ^1.18.0     # Atualizado
+  firebase_core: ^2.32.0  # Atualizado (Corrige avisos de API)
+  firebase_auth: ^4.19.1  # Atualizado
+  cloud_firestore: ^4.17.2 # Atualizado
+  
 flutter:
-  uses-material-design: true
+  uses-material-design: true  # <--- ESSA LINHA É OBRIGATÓRIA PARA OS ÍCONES
   assets:
-    - assets/
+    - assets/ 
