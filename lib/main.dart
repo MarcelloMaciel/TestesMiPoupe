@@ -1053,9 +1053,9 @@ class _HomePageContentState extends State<HomePageContent> {
         const SizedBox(height: 24),
         Row(
           children: [
-             Expanded(child: ElevatedButton.icon(onPressed: () => widget.onAddTransaction(initialType: 'income'), icon: const Icon(Icons.arrow_downward), label: const Text('Receita'), style: ElevatedButton.styleFrom(backgroundColor: primaryGreen.withValues(alpha: 0.1), foregroundColor: primaryGreen))),
+             Expanded(child: ElevatedButton.icon(onPressed: () => widget.onAddTransaction(initialType: 'income'), icon: const Icon(Icons.arrow_downward), label: const Text('Receita'), style: ElevatedButton.styleFrom(backgroundColor: primaryGreen.withOpacity(0.8), foregroundColor: const Color.fromARGB(255, 0, 70, 15)))),
              const SizedBox(width: 16),
-             Expanded(child: ElevatedButton.icon(onPressed: () => widget.onAddTransaction(initialType: 'expense'), icon: const Icon(Icons.arrow_upward), label: const Text('Despesa'), style: ElevatedButton.styleFrom(backgroundColor: Colors.red.withValues(alpha: 0.1), foregroundColor: Colors.red))),
+             Expanded(child: ElevatedButton.icon(onPressed: () => widget.onAddTransaction(initialType: 'expense'), icon: const Icon(Icons.arrow_upward), label: const Text('Despesa'), style: ElevatedButton.styleFrom(backgroundColor: Colors.red.withOpacity(0.8), foregroundColor: const Color.fromARGB(255, 116, 8, 0)))),
           ],
         ),
         const SizedBox(height: 24),

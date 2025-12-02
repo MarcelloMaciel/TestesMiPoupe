@@ -1,24 +1,33 @@
 name: mipoupe_app
 description: Um novo aplicativo Flutter para gestão financeira.
-publish_to: 'none' 
+publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.2.0 <4.0.0'
+  sdk: ">=3.2.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations: 
+  flutter_localizations:
     sdk: flutter
-  intl: 0.20.2           # Atualizado
-  fl_chart: ^0.68.0       # Atualizado
-  collection: ^1.18.0     # Atualizado
-  firebase_core: ^2.32.0  # Atualizado (Corrige avisos de API)
-  firebase_auth: ^4.19.1  # Atualizado
+  intl: 0.20.2 # Atualizado
+  fl_chart: ^0.68.0 # Atualizado
+  collection: ^1.18.0 # Atualizado
+  firebase_core: ^2.32.0 # Atualizado (Corrige avisos de API)
+  firebase_auth: ^4.19.1 # Atualizado
   cloud_firestore: ^4.17.2 # Atualizado
-  
+  rename_app: ^1.6.5
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.13.1
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/Logo_MiPoupe2.png" # <-- coloque seu ícone aqui
+
 flutter:
-  uses-material-design: true  # <--- ESSA LINHA É OBRIGATÓRIA PARA OS ÍCONES
+  uses-material-design: true # <--- ESSA LINHA É OBRIGATÓRIA PARA OS ÍCONES
   assets:
-    - assets/ 
+    - assets/
